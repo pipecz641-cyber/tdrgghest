@@ -40,7 +40,17 @@ dp = Dispatcher()
 
 
 def get_token() -> str:
+    # 1) переменная окружения BOT_TOKEN (вкладка Environment / Startup на хостинге)
     token = os.getenv("BOT_TOKEN", "").strip()
+    # 2) файл .env рядом с app.py (строка BOT_TOKEN=...)
+    env_file = BASE / ".env"
+    if not token and env_file.exists():
+        for line in env_file.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if line.startswith("BOT_TOKEN="):
+                token = line.split("=", 1)[1].strip().strip('"').strip("'")
+                break
+    # 3) token.txt (для запуска на ПК через start.bat)
     if not token and (BASE / "token.txt").exists():
         token = (BASE / "token.txt").read_text(encoding="utf-8").strip()
     return token
@@ -630,7 +640,7 @@ async def main():
     logging.basicConfig(level=logging.WARNING)
     token = get_token()
     if not token:
-        raise SystemExit("BOT_TOKEN не задан: добавь его во вкладке Environment (или в token.txt).")
+        raise SystemExit("BOT_TOKEN не задан: добавь переменную BOT_TOKEN на хостинге (Startup/Environment) или файл .env со строкой BOT_TOKEN=...")
     bot = Bot(token)
     await bot.delete_webhook(drop_pending_updates=True)
     print("Bot is running...", flush=True)
